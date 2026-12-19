@@ -804,6 +804,7 @@ function settingsSheet(){
   bind('th',function(v){S.settings.theme=v==='auto'?'':v;applyTheme()});
   bind('pos',function(v){S.settings.addTop=v==='top'});
 }
+var APP_VERSION='5';
 function helpSheet(){
   modal({title:'Aide',body:'<div class="mhelp">'
    +'<p><b>Ajouter</b> : écris dans la barre du bas puis valide. Le bouton + ouvre la fiche complète (note, étiquettes, sous-liste).</p>'
@@ -812,7 +813,7 @@ function helpSheet(){
    +'<p><b>Sous-listes</b> : le bouton + à droite des onglets en crée une. Le menu ⋮ permet de la modifier, la déplacer, la trier, la dupliquer ou sélectionner plusieurs tâches.</p>'
    +'<p><b>Étiquettes</b> : touche une étiquette sur une tâche pour retrouver toutes les tâches qui la portent.</p>'
    +'<p><b>Sauvegarde</b> : tes listes sont uniquement sur ce téléphone. Fais une sauvegarde depuis le menu ☰ avant de changer de téléphone.</p>'
-   +'<p><b>Installer</b> : dans le menu de Chrome, choisis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».</p></div>',actions:[{label:'Fermer'}]});
+   +'<p><b>Installer</b> : dans le menu de Chrome, choisis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».</p><p class="hint">Version '+APP_VERSION+'</p></div>',actions:[{label:'Fermer'}]});
 }
 
 /* ----- menu latéral ----- */
