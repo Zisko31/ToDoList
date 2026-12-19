@@ -1,6 +1,6 @@
 /* Service worker : fait fonctionner l'appli hors ligne.
    Change VERSION à chaque mise à jour des fichiers pour que les téléphones rechargent la nouvelle version. */
-const VERSION = 'mes-listes-v5';
+const VERSION = 'mes-listes-v6';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png'];
 
 self.addEventListener('install', (e) => {
