@@ -42,14 +42,18 @@ header{background:var(--accent);color:var(--on-accent);padding-top:env(safe-area
 .chk{flex:none;width:44px;height:44px;margin:-2px 0 0 0;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--fg);padding:0}
 .chk svg{width:31px;height:31px}
 .main{flex:1;min-width:0;display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
-.body{flex:1;min-width:0;padding:6px 0 12px;cursor:pointer}
+.body{flex:1;min-width:0;padding:4px 0 8px;cursor:pointer}
 .line{display:flex;align-items:center;gap:8px;min-width:0}
 .title{flex:1 1 0;min-width:0;font-size:calc(16px*var(--ts,.78));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .done .title{text-decoration:line-through;color:var(--muted)}
 .meta{font-size:calc(13px*var(--ts,.78));color:var(--muted);margin-top:2px}
 .note{font-size:calc(15px*var(--ts,.78));color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chips{display:flex;flex:none;gap:5px;max-width:62%;overflow:hidden;margin-top:0}
-.chips .chip{flex:none;padding:2px 9px;font-size:calc(12px*var(--ts,.78));line-height:1.35}
+.chips{display:flex;flex:none;gap:4px;max-width:34%;margin-top:0}
+.chips.stack,.chips:has(.more){flex-direction:column;align-items:flex-end;gap:2px}
+.chips .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 9px;font-size:calc(12px*var(--ts,.78));line-height:1.35}
+.chips.stack .chip,.chips:has(.more) .chip{padding:0 8px;font-size:calc(10.5px*var(--ts,.78));line-height:1.45}
+.chips .more{letter-spacing:1px;font-weight:700;background:var(--field)!important;color:var(--fg)!important}
+.line{min-height:30px}
 .chip{border:0;border-radius:999px;padding:4px 12px;font-size:calc(13px*var(--ts,.78));color:#fff;cursor:pointer}
 .handle{flex:none;width:56px;display:grid;place-items:center;touch-action:none;cursor:grab}
 .handle svg{width:22px;height:34px}
@@ -157,6 +161,11 @@ header{background:var(--accent);color:var(--on-accent);padding-top:env(safe-area
 .selbar svg{width:24px;height:24px;fill:currentColor}
 .task.sel{background:color-mix(in srgb,var(--accent) 14%,var(--bg))}
 .mhelp p{margin:0 0 10px}
+#remind{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--field);color:var(--fg);font-size:calc(13px*var(--ts,.78));flex:none}
+#remind[hidden]{display:none}
+#remind span{flex:1;min-width:0}
+#remind button{border:0;background:transparent;color:var(--accent);font-weight:700;font-size:inherit;padding:6px 8px;cursor:pointer;text-transform:uppercase}
+#remind #remindLater{color:var(--muted)}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:520px;margin:auto;background:#2b2b30;color:#fff;border-radius:12px;padding:12px 16px;display:none;align-items:center;gap:12px;z-index:30;font-size:calc(15px*var(--ts,.78))}
 #toast.show{display:flex}
 #toast span{flex:1}
@@ -180,6 +189,7 @@ header{background:var(--accent);color:var(--on-accent);padding-top:env(safe-area
   </div>
 </header>
 <div id="warn" hidden></div>
+<div id="remind" hidden><span id="remindTxt"></span><button type="button" id="remindGo">Sauvegarder</button><button type="button" id="remindLater">Plus tard</button></div>
 <ul id="list"></ul>
 <button id="fab" aria-label="Nouvelle tâche"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button>
 <form class="qa" id="qaForm" autocomplete="off">
@@ -253,7 +263,7 @@ function blank(){
 function fix(s){
   s.tags=Array.isArray(s.tags)?s.tags:[];
   s.tasks=Array.isArray(s.tasks)?s.tasks:[];
-  s.ui=s.ui||{};s.settings=s.settings||{};
+  s.ui=s.ui||{};s.settings=s.settings||{};s.created=s.created||Date.now();
   s.trash=(Array.isArray(s.trash)?s.trash:[]).filter(function(e){return e&&e.task&&Date.now()-e.at<30*864e5});
   s.groups=(Array.isArray(s.groups)?s.groups:[]).filter(function(g){return g&&g.id});
   if(!s.groups.length)s.groups=blank().groups;
@@ -359,16 +369,28 @@ function matches(t,q){
   return norm(t.title).indexOf(n)>-1||norm(t.note).indexOf(n)>-1||names.some(function(x){return x.indexOf(n)>-1});
 }
 function taskHTML(t,showTab){
-  var tags=(t.tags||[]).map(tagOf).filter(Boolean).map(function(g){return '<button type="button" class="chip" data-tag="'+esc(g.name)+'" style="background:'+g.color+';color:'+ink(g.color)+'">'+esc(g.name)+'</button>'}).join('');
+  var tl=(t.tags||[]).map(tagOf).filter(Boolean),nt=tl.length;
+  function chipH(g){return '<button type="button" class="chip" data-tag="'+esc(g.name)+'" style="background:'+g.color+';color:'+ink(g.color)+'">'+esc(g.name)+'</button>'}
+  /* 1 étiquette : seule ; 2 : empilées ; 3 et plus : la première + une pastille « ••• » (la fiche montre tout) */
+  var tags=nt<=2?tl.map(chipH).join(''):chipH(tl[0])+'<button type="button" class="chip more" aria-label="Autres étiquettes">•••</button>';
   var ft=showTab?findTab(t.tabId):null;
   var tabm=ft?'<div class="meta">'+esc(ft.t.name)+'</div>':'';
   var note=t.note?'<div class="note">'+esc(t.note.split('\n')[0])+'</div>':'';
   var sl=ui.sel&&ui.sel.has(t.id);
   return '<li class="task'+(t.done?' done':'')+(sl?' sel':'')+'" data-id="'+t.id+'">'
    +'<button type="button" class="chk" aria-label="'+(t.done?'Marquer comme à faire':'Marquer comme terminée')+'">'+(ui.sel?(sl?ICON.sel:ICON.open):(t.done?ICON.done:ICON.open))+'</button>'
-   +'<div class="main"><div class="body"><div class="line"><div class="title">'+esc(t.title)+'</div>'+(tags?'<div class="chips">'+tags+'</div>':'')+'</div>'+tabm+note+'</div>'
+   +'<div class="main"><div class="body"><div class="line"><div class="title">'+esc(t.title)+'</div>'+(tags?'<div class="chips'+(nt>1?' stack':'')+'">'+tags+'</div>':'')+'</div>'+tabm+note+'</div>'
    +'<div class="handle" aria-hidden="true">'+ICON.handle+'</div></div></li>';
 }
+function remindCheck(){
+  var el=$('#remind'),DAY=864e5,now=Date.now();
+  var since=S.lastBackup||S.created||now,age=Math.floor((now-since)/DAY);
+  var due=S.tasks.length>=5&&age>=30&&!(S.settings.remindSnooze&&S.settings.remindSnooze>now)&&!ui.sel;
+  el.hidden=!due;
+  if(due)$('#remindTxt').textContent=S.lastBackup?('Dernière sauvegarde il y a '+age+' jours.'):'Aucune sauvegarde de tes listes.';
+}
+$('#remindGo').onclick=function(){backupSheet()};
+$('#remindLater').onclick=function(){S.settings.remindSnooze=Date.now()+7*864e5;save();remindCheck()};
 function render(){
   var g=G(),tab=curTab(g);
   var rs=document.documentElement.style,dark=ink(g.color)==='#fff';
@@ -397,7 +419,7 @@ function render(){
     list.innerHTML='<li class="empty">'+(q?'<b>Aucun résultat</b>Rien ne correspond à « '+esc(q)+' » dans cette liste.':
       '<b>Rien ici pour l\'instant</b>Écris une tâche dans la barre du bas, ou touche le bouton + pour tous les détails.')+'</li>';
   }else list.innerHTML=items.map(function(t){return taskHTML(t,showTab)}).join('');
-  warn();
+  warn();remindCheck();
 }
 
 /* ---------- fenêtres (feuilles, menu latéral) ---------- */
@@ -809,7 +831,7 @@ function settingsSheet(){
   bind('th',function(v){S.settings.theme=v==='auto'?'':v;applyTheme()});
   bind('pos',function(v){S.settings.addTop=v==='top'});
 }
-var APP_VERSION='9';
+var APP_VERSION='10';
 function helpSheet(){
   modal({title:'Aide',body:'<div class="mhelp">'
    +'<p><b>Ajouter</b> : écris dans la barre du bas puis valide. Le bouton + ouvre la fiche complète (note, étiquettes, sous-liste).</p>'
@@ -1047,6 +1069,7 @@ $('#list').addEventListener('click',function(e){
   var id=li.dataset.id;
   if(ui.sel){if(ui.sel.has(id))ui.sel.delete(id);else ui.sel.add(id);render();return}
   if(e.target.closest('.chk')){toggleDone(id);return}
+  if(e.target.closest('.chip.more')){var tt=S.tasks.find(function(x){return x.id===id});if(tt)taskSheet(tt);return}
   var chip=e.target.closest('.chip');
   if(chip){ui.search=true;ui.q='#'+chip.dataset.tag;$('#sq').value=ui.q;render();return}
   if(e.target.closest('.handle'))return;
