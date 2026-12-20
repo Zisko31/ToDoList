@@ -43,11 +43,13 @@ header{background:var(--accent);color:var(--on-accent);padding-top:env(safe-area
 .chk svg{width:31px;height:31px}
 .main{flex:1;min-width:0;display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
 .body{flex:1;min-width:0;padding:6px 0 12px;cursor:pointer}
-.title{font-size:calc(16px*var(--ts,.78));word-wrap:break-word;overflow-wrap:anywhere}
+.line{display:flex;align-items:center;gap:8px;min-width:0}
+.title{flex:1 1 0;min-width:0;font-size:calc(16px*var(--ts,.78));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .done .title{text-decoration:line-through;color:var(--muted)}
 .meta{font-size:calc(13px*var(--ts,.78));color:var(--muted);margin-top:2px}
 .note{font-size:calc(15px*var(--ts,.78));color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips{display:flex;flex:none;gap:5px;max-width:62%;overflow:hidden;margin-top:0}
+.chips .chip{flex:none;padding:2px 9px;font-size:calc(12px*var(--ts,.78));line-height:1.35}
 .chip{border:0;border-radius:999px;padding:4px 12px;font-size:calc(13px*var(--ts,.78));color:#fff;cursor:pointer}
 .handle{flex:none;width:56px;display:grid;place-items:center;touch-action:none;cursor:grab}
 .handle svg{width:22px;height:34px}
@@ -358,14 +360,13 @@ function matches(t,q){
 }
 function taskHTML(t,showTab){
   var tags=(t.tags||[]).map(tagOf).filter(Boolean).map(function(g){return '<button type="button" class="chip" data-tag="'+esc(g.name)+'" style="background:'+g.color+';color:'+ink(g.color)+'">'+esc(g.name)+'</button>'}).join('');
-  var meta=(t.done&&t.doneAt)?'<div class="meta">Terminé '+fmtDone(t.doneAt)+'</div>':'';
   var ft=showTab?findTab(t.tabId):null;
   var tabm=ft?'<div class="meta">'+esc(ft.t.name)+'</div>':'';
   var note=t.note?'<div class="note">'+esc(t.note.split('\n')[0])+'</div>':'';
   var sl=ui.sel&&ui.sel.has(t.id);
   return '<li class="task'+(t.done?' done':'')+(sl?' sel':'')+'" data-id="'+t.id+'">'
    +'<button type="button" class="chk" aria-label="'+(t.done?'Marquer comme à faire':'Marquer comme terminée')+'">'+(ui.sel?(sl?ICON.sel:ICON.open):(t.done?ICON.done:ICON.open))+'</button>'
-   +'<div class="main"><div class="body"><div class="title">'+esc(t.title)+'</div>'+meta+tabm+note+(tags?'<div class="chips">'+tags+'</div>':'')+'</div>'
+   +'<div class="main"><div class="body"><div class="line"><div class="title">'+esc(t.title)+'</div>'+(tags?'<div class="chips">'+tags+'</div>':'')+'</div>'+tabm+note+'</div>'
    +'<div class="handle" aria-hidden="true">'+ICON.handle+'</div></div></li>';
 }
 function render(){
@@ -565,7 +566,9 @@ function taskSheet(t){
    +'<span class="lbl">Étiquettes</span><div class="tagpick" id="f-tags"></div>'
    +'<label class="lbl" for="f-group">Liste</label><select id="f-group">'+gOpts+'</select>'
    +'<label class="lbl" for="f-tab">Sous-liste</label><select id="f-tab"></select>'
-   +'<label class="row"><input type="checkbox" id="f-done"'+(t&&t.done?' checked':'')+'> Terminée</label>';
+   +'<label class="row"><input type="checkbox" id="f-done"'+(t&&t.done?' checked':'')+'> Terminée</label>'
+   +((t&&t.done&&t.doneAt)?'<p class="hint">Terminée '+esc(fmtDone(t.doneAt))+'</p>':'')
+   +((t&&t.created)?'<p class="hint">Créée le '+esc(new Date(t.created).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}))+'</p>':'');
   var acts=[{label:'Annuler'}];
   if(!isNew)acts.push({label:'Supprimer',cls:'danger',fn:function(){
     var s=snap();trashTasks([t]);save();render();toast('Tâche supprimée',s);
@@ -806,7 +809,7 @@ function settingsSheet(){
   bind('th',function(v){S.settings.theme=v==='auto'?'':v;applyTheme()});
   bind('pos',function(v){S.settings.addTop=v==='top'});
 }
-var APP_VERSION='8';
+var APP_VERSION='9';
 function helpSheet(){
   modal({title:'Aide',body:'<div class="mhelp">'
    +'<p><b>Ajouter</b> : écris dans la barre du bas puis valide. Le bouton + ouvre la fiche complète (note, étiquettes, sous-liste).</p>'
