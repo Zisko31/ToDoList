@@ -46,6 +46,9 @@ header{background:var(--accent);color:var(--on-accent);padding-top:env(safe-area
 .line{display:flex;align-items:center;gap:8px;min-width:0}
 .title{flex:1 1 0;min-width:0;font-size:calc(16px*var(--ts,.78));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .done .title{text-decoration:line-through;color:var(--muted)}
+.sech{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 16px;background:var(--bg);border-bottom:1px solid var(--accent);color:var(--accent);font-size:calc(13px*var(--ts,.78));font-weight:600;letter-spacing:.6px;text-transform:uppercase;cursor:pointer}
+.sech .sn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sech .sc{flex:none;color:var(--muted);font-weight:500}
 .meta{font-size:calc(13px*var(--ts,.78));color:var(--muted);margin-top:2px}
 .note{font-size:calc(15px*var(--ts,.78));color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chips{display:flex;flex:none;gap:4px;max-width:34%;margin-top:0}
@@ -413,11 +416,22 @@ function render(){
   var act=$('#tabs .active');if(act&&act.scrollIntoView)act.scrollIntoView({inline:'nearest',block:'nearest'});
   var q=ui.search?ui.q.trim():'';
   var list=$('#list'),items,showTab=false;
-  if(q){items=sortedAll(groupTasks(g).filter(function(t){return matches(t,q)}));showTab=true}
+  var grouped=null;
+  if(q){
+    /* résultats rangés par sous-liste, dans l'ordre des onglets */
+    var hits=groupTasks(g).filter(function(t){return matches(t,q)});
+    grouped=g.tabs.map(function(tb){return {tab:tb,items:sortedAll(hits.filter(function(t){return t.tabId===tb.id}))}}).filter(function(x){return x.items.length});
+    items=hits;
+  }
   else{items=sortedAll(tabTasks(tab.id));if(S.settings.hideDone)items=items.filter(function(t){return !t.done})}
   if(!items.length){
     list.innerHTML='<li class="empty">'+(q?'<b>Aucun résultat</b>Rien ne correspond à « '+esc(q)+' » dans cette liste.':
       '<b>Rien ici pour l\'instant</b>Écris une tâche dans la barre du bas, ou touche le bouton + pour tous les détails.')+'</li>';
+  }else if(grouped){
+    list.innerHTML=grouped.map(function(x){
+      return '<li class="sech" data-tab="'+x.tab.id+'" role="button"><span class="sn">'+esc(x.tab.name)+'</span><span class="sc">'+x.items.length+'</span></li>'
+        +x.items.map(function(t){return taskHTML(t,false)}).join('');
+    }).join('');
   }else list.innerHTML=items.map(function(t){return taskHTML(t,showTab)}).join('');
   warn();remindCheck();
 }
@@ -831,7 +845,7 @@ function settingsSheet(){
   bind('th',function(v){S.settings.theme=v==='auto'?'':v;applyTheme()});
   bind('pos',function(v){S.settings.addTop=v==='top'});
 }
-var APP_VERSION='10';
+var APP_VERSION='11';
 function helpSheet(){
   modal({title:'Aide',body:'<div class="mhelp">'
    +'<p><b>Ajouter</b> : écris dans la barre du bas puis valide. Le bouton + ouvre la fiche complète (note, étiquettes, sous-liste).</p>'
@@ -1065,6 +1079,8 @@ $('#tabs').addEventListener('click',function(e){
   var t=g.tabs.find(function(x){return x.id===b.dataset.tab});if(t){setTab(g,t);save();render()}
 });
 $('#list').addEventListener('click',function(e){
+  var sh=e.target.closest('.sech');
+  if(sh&&!ui.sel){var gg=G(),tb=gg.tabs.find(function(x){return x.id===sh.dataset.tab});if(tb){setTab(gg,tb);ui.search=false;ui.q='';$('#sq').value='';save();render()}return}
   var li=e.target.closest('.task');if(!li)return;
   var id=li.dataset.id;
   if(ui.sel){if(ui.sel.has(id))ui.sel.delete(id);else ui.sel.add(id);render();return}
